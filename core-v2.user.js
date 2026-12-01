@@ -2,7 +2,7 @@
 // @name         Yurineko PC Viewport (Core V2)
 // @name:vi      Viewport Yurineko PC (Core V2)
 // @namespace    http://tampermonkey.net/
-// @version      1.2.0
+// @version      1.2.1
 // @description  Adds a customizable zoom slider to fit your screen perfectly
 // @description:vi Thêm thanh trượt thu phóng Yurineko
 // @author       Mireko
@@ -10,6 +10,8 @@
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=yurinekoz.com
 // @grant        none
 // @license      MIT
+// @downloadURL https://update.greasyfork.org/scripts/597668/Yurineko%20PC%20Viewport%20%28Core%20V2%29.user.js
+// @updateURL https://update.greasyfork.org/scripts/597668/Yurineko%20PC%20Viewport%20%28Core%20V2%29.meta.js
 // ==/UserScript==
 
 (() => {
@@ -21,7 +23,7 @@
     WRAPPER_ID: "yurineko-zoom-wrapper",
     STYLE_ID: "yurineko-zoom-style",
     READER_SELECTOR: 'div[aria-label^="Page"]',
-    READER_PARENT_SELECTOR: "div.relative.shadow-xl",
+    PAGE_SLOT_SELECTOR: 'div[id^="chapter-page-"]',
     MOBILE_BREAKPOINT_PX: 768,
     OBSERVER_DEBOUNCE_MS: 250,
     ZOOM: Object.freeze({
@@ -209,18 +211,20 @@
   };
 
   const applyZoomToContainer = (zoomValue) => {
-    document.documentElement.style.setProperty("--yuri-zoom-level", `${zoomValue}%`);
-    document.documentElement.style.setProperty(
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--yuri-zoom-level", `${zoomValue}%`);
+    rootStyle.setProperty(
       "--yuri-margin-left",
       `calc(50% - (${zoomValue} * 0.5%))`
     );
 
     if (!readerContainerNode || !readerContainerNode.isConnected) {
-      const firstReaderPage = document.querySelector(CONFIG.READER_SELECTOR);
-      if (firstReaderPage) {
-        readerContainerNode =
-          firstReaderPage.closest(CONFIG.READER_PARENT_SELECTOR) ||
-          firstReaderPage.parentElement;
+      const firstPage = document.querySelector(CONFIG.READER_SELECTOR);
+      if (firstPage) {
+        const pageSlot = firstPage.closest(CONFIG.PAGE_SLOT_SELECTOR);
+        readerContainerNode = pageSlot
+          ? pageSlot.parentElement
+          : firstPage.parentElement;
       }
     }
 
