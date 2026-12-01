@@ -2,7 +2,7 @@
 // @name         Yurineko PC Viewport (Core V2)
 // @name:vi      Viewport Yurineko PC (Core V2)
 // @namespace    http://tampermonkey.net/
-// @version      1.2.2
+// @version      1.2.3
 // @description  Adds a customizable zoom slider to fit your screen perfectly
 // @description:vi Thêm thanh trượt thu phóng Yurineko
 // @author       Mireko
@@ -99,8 +99,27 @@
       }
 
       .yuri-horizontal-reader {
-        transform: scale(var(--yuri-scale-factor, 1)) !important;
-        transform-origin: center center !important;
+        width: auto !important;
+        height: auto !important;
+        max-height: none !important;
+        zoom: var(--yuri-scale-factor, 1) !important;
+      }
+
+      .yuri-horizontal-reader > div {
+        max-width: none !important;
+        max-height: none !important;
+      }
+  
+      div:has(> .yuri-horizontal-reader) {
+        min-height: 100dvh !important;
+      }
+  
+      div:has(> .yuri-horizontal-reader),
+      div:has(> div > .yuri-horizontal-reader),
+      div:has(> div > div > .yuri-horizontal-reader) {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
       }
 
       #${CONFIG.WRAPPER_ID} {
@@ -370,6 +389,21 @@
     isUIInjected = true;
   };
 
+  const syncReaderUI = () => {
+    const hasReader =
+      document.querySelector(CONFIG.READER_SELECTOR) !== null;
+
+    if (hasReader && !isUIInjected) {
+      injectBaseCSS();
+      mountUI();
+    } else if (!hasReader && isUIInjected) {
+      unmountUI();
+      readerContainerNode = null;
+    } else if (hasReader && isUIInjected) {
+      applyZoomToContainer(currentZoom, true);
+    }
+  };
+
   const unmountUI = () => {
     const wrapperEl = document.getElementById(CONFIG.WRAPPER_ID);
     if (wrapperEl) wrapperEl.remove();
@@ -378,24 +412,13 @@
 
   const initSPAObserver = () => {
     let debounceTimerId = null;
+    syncReaderUI();
 
     const observer = new MutationObserver(() => {
       if (debounceTimerId !== null) return;
 
       debounceTimerId = setTimeout(() => {
-        const hasReader =
-          document.querySelector(CONFIG.READER_SELECTOR) !== null;
-
-        if (hasReader && !isUIInjected) {
-          injectBaseCSS();
-          mountUI();
-        } else if (!hasReader && isUIInjected) {
-          unmountUI();
-          readerContainerNode = null;
-        } else if (hasReader && isUIInjected) {
-          applyZoomToContainer(currentZoom, true);
-        }
-
+        syncReaderUI();
         debounceTimerId = null;
       }, CONFIG.OBSERVER_DEBOUNCE_MS);
     });
